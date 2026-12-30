@@ -821,6 +821,54 @@ def test_bad_arguments_and_files(server):
         check(result.returncode in (1, 2) and result.stderr, arguments)
 
 
+def test_the_prefix_option_resolves_relative_paths(server):
+    """-p sets the prefix; a relative root and config follow it."""
+    directory = tempfile.mkdtemp(prefix="webserv-prefix-")
+    process = None
+    try:
+        os.makedirs(os.path.join(directory, "site"))
+        with open(os.path.join(directory, "site", "index.html"), "w") as handle:
+            handle.write("from the prefix")
+        port = free_port()
+        with open(os.path.join(directory, "site.conf"), "w") as handle:
+            handle.write("server {\n\tlisten 127.0.0.1:%d;\n\troot site;\n}\n"
+                         % port)
+        log = open(os.path.join(directory, "server.log"), "wb")
+        process = subprocess.Popen(
+            server.command + ["-p", directory, "site.conf"],
+            cwd="/", stdout=subprocess.DEVNULL, stderr=log)
+        for _ in range(600):
+            try:
+                Connection(port).sock.close()
+                break
+            except OSError:
+                check(process.poll() is None, open(log.name).read())
+                time.sleep(0.05)
+        with Connection(port) as connection:
+            connection.send(b"GET / HTTP/1.1\r\nHost: t\r\n"
+                            b"Connection: close\r\n\r\n")
+            response = connection.response()
+        equal(response.status, 200)
+        check(b"from the prefix" in response.body, response.body)
+    finally:
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait()
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_usage_errors_explain_themselves(server):
+    for arguments in (["-x"], ["-p"], ["-p", "-x"], ["a", "b"]):
+        result = subprocess.run(server.command + arguments,
+                                capture_output=True, timeout=30)
+        equal(result.returncode, 2)
+        check(b"usage:" in result.stderr, (arguments, result.stderr))
+    result = subprocess.run(server.command + ["-p", "/nonexistent", server.config],
+                            capture_output=True, timeout=30)
+    equal(result.returncode, 1)
+    check(b"is not a directory" in result.stderr, result.stderr)
+
+
 def test_zz1_nothing_leaks(server):
     """Runs after the others: every client is gone, so are its resources."""
     baseline = server.descriptors()

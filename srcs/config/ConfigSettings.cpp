@@ -1,6 +1,7 @@
 #include "config/ConfigSettings.hpp"
 
 #include "http/Request.hpp"
+#include "utils/FileSystem.hpp"
 #include "utils/Text.hpp"
 
 #include <limits>
@@ -83,13 +84,10 @@ static void addCgi(const Directive &directive, Location &location)
 	requireCount(directive, 2);
 
 	const std::string extension = toLower(directive.values[0]);
-	const std::string &interpreter = directive.values[1];
 
 	if (!startsWith(extension, "."))
 		throw std::runtime_error("a CGI extension must look like '.py'");
-	if (!startsWith(interpreter, "/"))
-		throw std::runtime_error("a CGI interpreter must be an absolute path");
-	location.cgiInterpreters[extension] = interpreter;
+	location.cgiInterpreters[extension] = directive.values[1];
 }
 
 static std::string singleValue(const Directive &directive)
@@ -126,6 +124,26 @@ void applySetting(const Directive &directive, Location &location)
 		addCgi(directive, location);
 	else
 		throw std::runtime_error("unknown or misplaced directive '" + name + "'");
+}
+
+static std::string resolvedPath(const std::string &prefix, const std::string &path)
+{
+	if (path.empty())
+		return path;
+	return fullName(prefix, path);
+}
+
+void resolvePaths(const std::string &prefix, Location &location)
+{
+	std::map<std::string, std::string>::iterator interpreter = location.cgiInterpreters.begin();
+
+	location.root = resolvedPath(prefix, location.root);
+	location.uploadStore = resolvedPath(prefix, location.uploadStore);
+	while (interpreter != location.cgiInterpreters.end())
+	{
+		interpreter->second = resolvedPath(prefix, interpreter->second);
+		++interpreter;
+	}
 }
 
 void applyRedirect(const Directive &directive, Location &location)

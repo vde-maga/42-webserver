@@ -17,8 +17,9 @@ static void forbidRepetition(const Directive &directive, std::set<std::string> &
 		throw std::runtime_error("duplicate '" + directive.name + "'");
 }
 
-ConfigParser::ConfigParser(const std::string &text, const std::string &fileName)
-	: _fileName(fileName), _tokens(text)
+ConfigParser::ConfigParser(const std::string &text, const std::string &fileName,
+	const std::string &prefix)
+	: _fileName(fileName), _prefix(prefix), _tokens(text)
 {
 }
 
@@ -78,6 +79,9 @@ ServerConfig ConfigParser::parseServer()
 
 	parseLocations(locationStarts, server);
 	_tokens.expect("}");
+	resolvePaths(_prefix, server.defaults);
+	for (std::size_t i = 0; i < server.locations.size(); ++i)
+		resolvePaths(_prefix, server.locations[i]);
 	return server;
 }
 
@@ -140,7 +144,7 @@ void ConfigParser::addListenAddress(const Directive &directive, ServerConfig &se
 	server.listenAddresses.push_back(address);
 }
 
-std::vector<ServerConfig> loadConfigFile(const std::string &fileName)
+std::vector<ServerConfig> loadConfigFile(const std::string &fileName, const std::string &prefix)
 {
 	std::ifstream file(fileName.c_str());
 	std::ostringstream text;
@@ -148,5 +152,5 @@ std::vector<ServerConfig> loadConfigFile(const std::string &fileName)
 	if (!file || isDirectory(fileName))
 		throw std::runtime_error("cannot open configuration file " + fileName);
 	text << file.rdbuf();
-	return ConfigParser(text.str(), fileName).parse();
+	return ConfigParser(text.str(), fileName, prefix).parse();
 }

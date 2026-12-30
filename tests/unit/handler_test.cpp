@@ -5,11 +5,13 @@
 #include "http/RequestHandler.hpp"
 #include "utils/FileSystem.hpp"
 
+static const char *PREFIX = "/srv/";
+
 static Response handle(
 	const TempDir &directory, const Request &request, const std::string &settings)
 {
 	const ServerConfig server =
-		ConfigParser("server { listen 80; root " + directory.path + "; " + settings + " }", "t")
+		ConfigParser("server { listen 80; root " + directory.path + "; " + settings + " }", "t", PREFIX)
 			.parse()[0];
 
 	return RequestHandler(request, server, server.findLocation(request.path)).handle();
@@ -286,7 +288,7 @@ TEST(handler, recognises_scripts)
 	TempDir directory;
 	const std::string text = "server { listen 80; root " + directory.path +
 		"; index i.py; cgi_path .py /bin/sh; allow_methods GET DELETE; }";
-	const ServerConfig server = ConfigParser(text, "t").parse()[0];
+	const ServerConfig server = ConfigParser(text, "t", PREFIX).parse()[0];
 	const Location &location = server.defaults;
 
 	directory.addFile("i.py", "");

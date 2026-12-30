@@ -11,7 +11,7 @@
 class ConfigParser
 {
 public:
-	ConfigParser(const std::string &text, const std::string &fileName);
+	ConfigParser(const std::string &text, const std::string &fileName, const std::string &prefix);
 
 	std::vector<ServerConfig> parse();
 
@@ -24,10 +24,11 @@ private:
 	void addListenAddress(const Directive &directive, ServerConfig &server);
 
 	const std::string _fileName;
+	const std::string _prefix;
 	ConfigTokens _tokens;
 	std::set<std::string> _usedAddresses;
 };
 
-std::vector<ServerConfig> loadConfigFile(const std::string &fileName);
+std::vector<ServerConfig> loadConfigFile(const std::string &fileName, const std::string &prefix);
 
 #endif

@@ -6,6 +6,7 @@
 
 void applySetting(const Directive &directive, Location &location);
 void applyRedirect(const Directive &directive, Location &location);
+void resolvePaths(const std::string &prefix, Location &location);
 ListenAddress parseListen(const Directive &directive);
 
 #endif

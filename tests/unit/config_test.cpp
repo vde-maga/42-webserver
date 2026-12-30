@@ -4,9 +4,11 @@
 
 #include <stdexcept>
 
+static const char *PREFIX = "/srv/";
+
 static std::vector<ServerConfig> parse(const std::string &text)
 {
-	return ConfigParser(text, "test.conf").parse();
+	return ConfigParser(text, "test.conf", PREFIX).parse();
 }
 
 static ServerConfig parseServer(const std::string &settings)
@@ -39,7 +41,7 @@ TEST(config, has_defaults)
 	CHECK_EQ(server.listenAddresses.size(), 1UL);
 	CHECK_EQ(server.listenAddresses[0].host, "0.0.0.0");
 	CHECK_EQ(server.listenAddresses[0].port, 8080);
-	CHECK_EQ(server.defaults.root, "www");
+	CHECK_EQ(server.defaults.root, "/srv/www");
 	CHECK_EQ(server.defaults.indexFiles[0], "index.html");
 	CHECK_EQ(server.defaults.maxBodySize, 1024UL * 1024UL);
 	CHECK(!server.defaults.autoindex);
@@ -63,7 +65,7 @@ TEST(config, reads_every_setting)
 	CHECK(location.allowsMethod("POST"));
 	CHECK(!location.allowsMethod("DELETE"));
 	CHECK_EQ(location.maxBodySize, 2048UL);
-	CHECK_EQ(location.uploadStore, "up");
+	CHECK_EQ(location.uploadStore, "/srv/up");
 	CHECK_EQ(location.errorPages.find(404)->second, "/4.html");
 	CHECK_EQ(location.cgiInterpreters.find(".py")->second, "/usr/bin/python3");
 	CHECK_EQ(location.redirectStatus, 302);
@@ -185,12 +187,29 @@ TEST(config, rejects_bad_values)
 	CHECK(rejected("error_page 200 /a;"));
 	CHECK(rejected("error_page 404;"));
 	CHECK(rejected("cgi_path py /usr/bin/python3;"));
-	CHECK(rejected("cgi_path .py python3;"));
 	CHECK(rejected("return 301 /a;"));
 	CHECK(rejected("location /a { return 200 /a; }"));
 	CHECK(rejected("location /a { listen 81; }"));
 }
 
+TEST(config, resolves_paths_against_the_prefix)
+{
+	const ServerConfig server = parseServer(
+		"root www; upload_store uploads; cgi_path .py python3; cgi_path .sh /bin/sh;"
+		" location /a {}");
+
+	CHECK_EQ(server.defaults.root, "/srv/www");
+	CHECK_EQ(server.defaults.uploadStore, "/srv/uploads");
+	CHECK_EQ(server.defaults.cgiInterpreters.find(".py")->second, "/srv/python3");
+	CHECK_EQ(server.defaults.cgiInterpreters.find(".sh")->second, "/bin/sh");
+	CHECK_EQ(server.locations[0].root, "/srv/www/a");
+	CHECK_EQ(server.locations[0].uploadStore, "/srv/uploads");
+}
+
+TEST(config, a_missing_upload_store_stays_empty)
+{
+	CHECK_EQ(parseServer("root www;").defaults.uploadStore, "");
+}
 TEST(config, errors_say_where)
 {
 	CHECK_EQ(errorOf("server {\n\tlisten 80;\n\tcolour blue;\n}\n"),
@@ -199,8 +218,8 @@ TEST(config, errors_say_where)
 
 TEST(config, the_example_files_load)
 {
-	CHECK_EQ(loadConfigFile("configs/default.conf").size(), 1UL);
-	CHECK_EQ(loadConfigFile("configs/two-sites.conf").size(), 2UL);
+	CHECK_EQ(loadConfigFile("configs/default.conf", PREFIX).size(), 1UL);
+	CHECK_EQ(loadConfigFile("configs/two-sites.conf", PREFIX).size(), 2UL);
 }
 
 TEST(config, a_missing_file_or_a_directory_is_an_error)
@@ -209,7 +228,7 @@ TEST(config, a_missing_file_or_a_directory_is_an_error)
 
 	try
 	{
-		loadConfigFile("/nonexistent.conf");
+		loadConfigFile("/nonexistent.conf", PREFIX);
 	}
 	catch (const std::runtime_error &)
 	{
@@ -219,7 +238,7 @@ TEST(config, a_missing_file_or_a_directory_is_an_error)
 	thrown = false;
 	try
 	{
-		loadConfigFile("/tmp");
+		loadConfigFile("/tmp", PREFIX);
 	}
 	catch (const std::runtime_error &)
 	{
