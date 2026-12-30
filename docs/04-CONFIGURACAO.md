@@ -150,7 +150,7 @@ Um caminho pode levar a coisas que não são um ficheiro normal. `stat()` diz o 
 | Tipo | GET | DELETE |
 |---|---|---|
 | ficheiro normal | 200; sem permissão, 403 | 204 |
-| pasta | índice, listagem ou 403 | 409 |
+| pasta | índice, listagem ou 404 | 409 |
 | FIFO, dispositivo | 403 | 403 |
 | nada | 404 | 404 |
 

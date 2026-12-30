@@ -134,7 +134,7 @@ A soma vai crescendo de cliente em cliente, do mais antigo para o mais novo:
 
 **O que acontece ao script que espera?** O pipe enche (cerca de 64 KB) e o `print()`
 dele fica parado. Nada se perde. Quando o cliente 1 receber a resposta, a soma
-desce e voltamos a ler. Se não descer dentro dos 5 segundos do CGI: 504.
+desce e voltamos a ler. Se não houver progresso durante 5 segundos: 504.
 
 **Porque passam os pequenos sempre?** Sem essa exceção, bastavam três clientes a
 receber 128 MB muito devagar para que nenhum outro script fosse lido, nem um que só
@@ -193,6 +193,7 @@ explicar inteira.
 | `CONTENT_TYPE` | tipo do corpo |
 | `SCRIPT_NAME` | caminho no URL |
 | `SCRIPT_FILENAME` | nome do ficheiro; basta o nome, porque o script corre na sua pasta |
+| `PATH_INFO` | o caminho completo pedido; o `cgi_tester` do subject recusa um valor vazio |
 | `SERVER_NAME`, `SERVER_PORT` | a quem o cliente se ligou |
 | `REMOTE_ADDR` | IP do cliente |
 | `REDIRECT_STATUS` | `200`; o `php-cgi` recusa-se a correr sem ela |
@@ -223,10 +224,10 @@ Se nunca aparecer a linha vazia, o script rebentou: 502.
 | `pipe()` ou `fork()` falham | 500 |
 | o interpretador não existe | o filho sai, não há saída: 502 |
 | erro de sintaxe no script | igual: 502 |
-| ciclo infinito | 5 s, `SIGKILL`: 504 |
+| ciclo infinito | 5 s sem progresso, `SIGKILL`: 504 |
 | o script não lê o corpo | o `write()` falha, fecha-se a entrada, lê-se a resposta |
 | escreve sem parar | passa dos 128 MB: 502 |
-| muitos scripts com muita saída | os mais novos esperam pela sua vez de ser lidos |
+| muitos scripts com muita saída | os mais novos esperam pela sua vez de ser lidos, sem contar o tempo de espera |
 | o cliente desliga | `delete client` → `~CgiProcess()` → `stop()` |
 
 ### E se o cliente desligar a meio?
@@ -252,7 +253,7 @@ ignorado, e o filho morre logo.
 
 > Consequência: um script que feche o `stdout` e queira continuar a trabalhar é
 > morto nesse momento. Um script que deixe outro programa a segurar o `stdout`
-> chega aos 5 s e dá 504. São limites conhecidos.
+> chega a 5 s sem progresso e dá 504. São limites conhecidos.
 
 ## Sessões
 

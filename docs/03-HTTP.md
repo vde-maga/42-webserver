@@ -125,7 +125,7 @@ Antes disso, `Client::handleRequest()` pergunta `isCgi()`.
 
 **Pastas.** `/files` sem barra final é redirecionado para `/files/`. Sem a barra,
 um link relativo `a.txt` dentro da página apontaria para `/a.txt`. Com a barra:
-ficheiro de índice, se houver; senão listagem, se `autoindex on`; senão 403.
+ficheiro de índice, se houver; senão listagem, se `autoindex on`; senão 404.
 
 **Ficheiros grandes.** `Response` só leva o **nome**. `ResponseSender` abre-o e
 envia 64 KB de cada vez, por isso um ficheiro de 1 GB não ocupa 1 GB.
