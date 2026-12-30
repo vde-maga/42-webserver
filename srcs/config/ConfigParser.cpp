@@ -17,8 +17,8 @@ static void forbidRepetition(const Directive &directive, std::set<std::string> &
 		throw std::runtime_error("duplicate '" + directive.name + "'");
 }
 
-ConfigParser::ConfigParser(const std::string &text, const std::string &fileName,
-	const std::string &prefix)
+ConfigParser::ConfigParser(
+	const std::string &text, const std::string &fileName, const std::string &prefix)
 	: _fileName(fileName), _prefix(prefix), _tokens(text)
 {
 }

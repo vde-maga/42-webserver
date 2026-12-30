@@ -10,9 +10,8 @@ static const char *PREFIX = "/srv/";
 static Response handle(
 	const TempDir &directory, const Request &request, const std::string &settings)
 {
-	const ServerConfig server =
-		ConfigParser("server { listen 80; root " + directory.path + "; " + settings + " }", "t", PREFIX)
-			.parse()[0];
+	const std::string text = "server { listen 80; root " + directory.path + "; " + settings + " }";
+	const ServerConfig server = ConfigParser(text, "t", PREFIX).parse()[0];
 
 	return RequestHandler(request, server, server.findLocation(request.path)).handle();
 }

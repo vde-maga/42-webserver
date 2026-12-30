@@ -194,9 +194,9 @@ TEST(config, rejects_bad_values)
 
 TEST(config, resolves_paths_against_the_prefix)
 {
-	const ServerConfig server = parseServer(
-		"root www; upload_store uploads; cgi_path .py python3; cgi_path .sh /bin/sh;"
-		" location /a {}");
+	const ServerConfig server =
+		parseServer("root www; upload_store uploads; cgi_path .py python3; cgi_path .sh /bin/sh;"
+					" location /a {}");
 
 	CHECK_EQ(server.defaults.root, "/srv/www");
 	CHECK_EQ(server.defaults.uploadStore, "/srv/uploads");
@@ -210,6 +210,7 @@ TEST(config, a_missing_upload_store_stays_empty)
 {
 	CHECK_EQ(parseServer("root www;").defaults.uploadStore, "");
 }
+
 TEST(config, errors_say_where)
 {
 	CHECK_EQ(errorOf("server {\n\tlisten 80;\n\tcolour blue;\n}\n"),
