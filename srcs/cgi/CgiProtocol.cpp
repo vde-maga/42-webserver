@@ -49,7 +49,9 @@ std::vector<std::string> buildCgiEnvironment(const Request &request, const std::
 	variables.push_back("QUERY_STRING=" + request.query);
 	variables.push_back("SCRIPT_NAME=" + request.path);
 	variables.push_back("SCRIPT_FILENAME=" + fileNameOf(scriptPath));
-	variables.push_back("PATH_INFO=");
+	// The subject's cgi_tester refuses an empty PATH_INFO and reads the request
+	// path from it, so the full path is sent instead of the extra path only.
+	variables.push_back("PATH_INFO=" + request.path);
 	variables.push_back("CONTENT_TYPE=" + request.header("content-type"));
 	variables.push_back("CONTENT_LENGTH=" + toString(request.body.size()));
 	variables.push_back("REDIRECT_STATUS=200");

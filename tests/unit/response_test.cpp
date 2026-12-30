@@ -105,6 +105,7 @@ TEST(cgi, describes_the_request_in_the_environment)
 	CHECK(contains(variables, "CONTENT_TYPE=text/plain"));
 	CHECK(contains(variables, "SCRIPT_NAME=/cgi/a.py"));
 	CHECK(contains(variables, "SCRIPT_FILENAME=a.py"));
+	CHECK(contains(variables, "PATH_INFO=/cgi/a.py"));
 	CHECK(contains(variables, "SERVER_NAME=example.com"));
 	CHECK(contains(variables, "SERVER_PORT=8080"));
 	CHECK(contains(variables, "REMOTE_ADDR=127.0.0.1"));
