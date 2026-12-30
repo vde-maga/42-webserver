@@ -104,7 +104,7 @@ Response RequestHandler::serveDirectory() const
 	if (!endsWith(_request.path, "/"))
 		return redirectToDirectory();
 	if (!_location.autoindex)
-		throw HttpError(403);
+		throw HttpError(404);
 	return makeListingResponse(_request.path, _filePath);
 }
 

@@ -118,7 +118,7 @@ TEST(handler, directories)
 	CHECK_EQ(handle(directory, request, "").status, 301);
 	CHECK_EQ(header(handle(directory, request, ""), "Location"), "/a%20b/?x=1");
 	request.path = "/a b/";
-	CHECK_STATUS(handle(directory, request, ""), 403);
+	CHECK_STATUS(handle(directory, request, ""), 404);
 	directory.addFile("a b/second.html", "");
 	CHECK_EQ(handle(directory, request, "index first.html second.html;").filePath,
 		directory.path + "/a b/second.html");

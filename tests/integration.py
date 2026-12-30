@@ -369,8 +369,8 @@ def test_directory_without_slash_redirects(server):
     equal((response.status, response.header("location")), (301, "/sub/"))
 
 
-def test_directory_without_index_is_403(server):
-    equal(server.get("/uploads/").status, 403)
+def test_directory_without_index_is_404(server):
+    equal(server.get("/uploads/").status, 404)
 
 
 def test_autoindex(server):
