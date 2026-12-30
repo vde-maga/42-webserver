@@ -10,8 +10,10 @@
 
 static std::string absolutePrefix(const std::string &prefix)
 {
-	std::string absolute = prefix.empty() ? currentDirectory() : prefix;
+	std::string absolute = prefix;
 
+	if (absolute.empty() || absolute[0] != '/')
+		absolute = currentDirectory() + "/" + absolute;
 	if (!isDirectory(absolute))
 		throw std::runtime_error("'" + absolute + "' is not a directory");
 	if (absolute[absolute.size() - 1] != '/')

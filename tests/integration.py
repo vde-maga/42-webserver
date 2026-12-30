@@ -825,9 +825,10 @@ def test_bad_arguments_and_files(server):
         check(result.returncode in (1, 2) and result.stderr, arguments)
 
 
-def serves_from_a_prefix(command, port, directory):
+def serves_from_a_prefix(command, port, directory, cwd="/", target="/",
+                         wanted=b"from the prefix"):
     log = os.path.join(directory, "server-%d.log" % port)
-    process = subprocess.Popen(command, cwd="/", stdout=subprocess.DEVNULL,
+    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.DEVNULL,
                                stderr=open(log, "wb"))
     try:
         for _ in range(600):
@@ -838,11 +839,11 @@ def serves_from_a_prefix(command, port, directory):
                 check(process.poll() is None, open(log).read())
                 time.sleep(0.05)
         with Connection(port) as connection:
-            connection.send(b"GET / HTTP/1.1\r\nHost: t\r\n"
-                            b"Connection: close\r\n\r\n")
+            connection.send(("GET %s HTTP/1.1\r\nHost: t\r\n"
+                             "Connection: close\r\n\r\n" % target).encode())
             response = connection.response()
         equal(response.status, 200)
-        check(b"from the prefix" in response.body, response.body)
+        check(wanted in response.body, response.body)
     finally:
         if process.poll() is None:
             process.kill()
@@ -850,7 +851,7 @@ def serves_from_a_prefix(command, port, directory):
 
 
 def test_the_prefix_option_resolves_relative_paths(server):
-    """-p sets the prefix; a relative root and config follow it."""
+    """-p sets the prefix; a relative root, config and -p all follow it."""
     directory = tempfile.mkdtemp(prefix="webserv-prefix-")
     try:
         os.makedirs(os.path.join(directory, "site"))
@@ -866,6 +867,24 @@ def test_the_prefix_option_resolves_relative_paths(server):
                              % port)
             serves_from_a_prefix(server.command + arguments + [name],
                                  port, directory)
+        # a relative -p starts from the directory the server is started in;
+        # the interpreter inside the prefix must survive the CGI chdir
+        port = free_port()
+        name = "site-%d.conf" % port
+        with open(os.path.join(directory, "site", "hello.py"), "w") as handle:
+            handle.write("print('Content-Type: text/plain')\nprint()\n"
+                         "print('hello')\n")
+        shim = os.path.join(directory, "site", "interpreter.sh")
+        with open(shim, "w") as handle:
+            handle.write("#!/bin/sh\nexec %s \"$@\"\n" % PYTHON)
+        os.chmod(shim, 0o755)
+        config = os.path.join(directory, name)
+        with open(config, "w") as handle:
+            handle.write("server {\n\tlisten 127.0.0.1:%d;\n\troot .;\n"
+                         "\tcgi_path .py ./interpreter.sh;\n}\n" % port)
+        serves_from_a_prefix(server.command + ["-p", "site", config],
+                             port, directory, cwd=directory,
+                             target="/hello.py", wanted=b"hello")
     finally:
         shutil.rmtree(directory, ignore_errors=True)
 

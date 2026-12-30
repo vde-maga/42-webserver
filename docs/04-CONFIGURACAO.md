@@ -192,7 +192,9 @@ começar por `/`.
 ```
 
 O ficheiro de configuração indicado na linha de comandos segue a mesma regra: um
-caminho relativo é procurado dentro do prefixo, um absoluto fica onde está.
+caminho relativo é procurado dentro do prefixo, um absoluto fica onde está. Um
+`-p` relativo também é resolvido a partir da pasta actual: `./webserv -p site
+configs/site.conf` usa `<pasta actual>/site` como prefixo.
 
 | Configuração | `./webserv` na raiz do projecto | `./webserv -p /srv/site` |
 |---|---|---|
