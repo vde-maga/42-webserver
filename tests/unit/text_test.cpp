@@ -64,6 +64,15 @@ TEST(files, splits_and_joins_paths)
 	CHECK_EQ(fileNameOf("a.py"), "a.py");
 }
 
+TEST(files, full_name_only_prefixes_relative_paths)
+{
+	CHECK_EQ(fullName("/srv/", "www"), "/srv/www");
+	CHECK_EQ(fullName("/srv/", "www/uploads"), "/srv/www/uploads");
+	CHECK_EQ(fullName("/srv/", "./cgi_tester"), "/srv/./cgi_tester");
+	CHECK_EQ(fullName("/srv/", "/etc/passwd"), "/etc/passwd");
+	CHECK_EQ(fullName("/srv/", ""), "/srv/");
+}
+
 TEST(files, extension_is_the_last_one_in_lower_case)
 {
 	CHECK_EQ(extensionOf("a/b.tar.GZ"), ".gz");

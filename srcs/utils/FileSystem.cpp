@@ -39,6 +39,13 @@ std::string joinPath(const std::string &directory, const std::string &name)
 	return directory + "/" + name;
 }
 
+std::string fullName(const std::string &prefix, const std::string &name)
+{
+	if (!name.empty() && name[0] == '/')
+		return name;
+	return prefix + name;
+}
+
 std::string directoryOf(const std::string &path)
 {
 	const std::size_t slash = path.rfind('/');

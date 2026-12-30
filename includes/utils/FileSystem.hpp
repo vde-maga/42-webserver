@@ -9,6 +9,8 @@ bool isRegularFile(const std::string &path);
 
 std::string joinPath(const std::string &directory, const std::string &name);
 
+std::string fullName(const std::string &prefix, const std::string &name);
+
 std::string directoryOf(const std::string &path);
 
 std::string fileNameOf(const std::string &path);
