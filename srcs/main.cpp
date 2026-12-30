@@ -48,7 +48,7 @@ int main(int argc, char **argv)
 
 		if (argument == "-p")
 		{
-			if (i + 1 >= argc || argv[i + 1][0] == '-')
+			if (i + 1 >= argc || argv[i + 1][0] == '-' || argv[i + 1][0] == '\0')
 				return usage(argv[0]);
 			prefix = argv[++i];
 		}

@@ -821,28 +821,17 @@ def test_bad_arguments_and_files(server):
         check(result.returncode in (1, 2) and result.stderr, arguments)
 
 
-def test_the_prefix_option_resolves_relative_paths(server):
-    """-p sets the prefix; a relative root and config follow it."""
-    directory = tempfile.mkdtemp(prefix="webserv-prefix-")
-    process = None
+def serves_from_a_prefix(command, port, directory):
+    log = os.path.join(directory, "server-%d.log" % port)
+    process = subprocess.Popen(command, cwd="/", stdout=subprocess.DEVNULL,
+                               stderr=open(log, "wb"))
     try:
-        os.makedirs(os.path.join(directory, "site"))
-        with open(os.path.join(directory, "site", "index.html"), "w") as handle:
-            handle.write("from the prefix")
-        port = free_port()
-        with open(os.path.join(directory, "site.conf"), "w") as handle:
-            handle.write("server {\n\tlisten 127.0.0.1:%d;\n\troot site;\n}\n"
-                         % port)
-        log = open(os.path.join(directory, "server.log"), "wb")
-        process = subprocess.Popen(
-            server.command + ["-p", directory, "site.conf"],
-            cwd="/", stdout=subprocess.DEVNULL, stderr=log)
         for _ in range(600):
             try:
                 Connection(port).sock.close()
                 break
             except OSError:
-                check(process.poll() is None, open(log.name).read())
+                check(process.poll() is None, open(log).read())
                 time.sleep(0.05)
         with Connection(port) as connection:
             connection.send(b"GET / HTTP/1.1\r\nHost: t\r\n"
@@ -851,14 +840,34 @@ def test_the_prefix_option_resolves_relative_paths(server):
         equal(response.status, 200)
         check(b"from the prefix" in response.body, response.body)
     finally:
-        if process is not None and process.poll() is None:
+        if process.poll() is None:
             process.kill()
             process.wait()
+
+
+def test_the_prefix_option_resolves_relative_paths(server):
+    """-p sets the prefix; a relative root and config follow it."""
+    directory = tempfile.mkdtemp(prefix="webserv-prefix-")
+    try:
+        os.makedirs(os.path.join(directory, "site"))
+        with open(os.path.join(directory, "site", "index.html"), "w") as handle:
+            handle.write("from the prefix")
+        # the last -p wins, as it does in nginx
+        for arguments in (["-p", directory],
+                          ["-p", "/nonexistent", "-p", directory]):
+            port = free_port()
+            name = "site-%d.conf" % port
+            with open(os.path.join(directory, name), "w") as handle:
+                handle.write("server {\n\tlisten 127.0.0.1:%d;\n\troot site;\n}\n"
+                             % port)
+            serves_from_a_prefix(server.command + arguments + [name],
+                                 port, directory)
+    finally:
         shutil.rmtree(directory, ignore_errors=True)
 
 
 def test_usage_errors_explain_themselves(server):
-    for arguments in (["-x"], ["-p"], ["-p", "-x"], ["a", "b"]):
+    for arguments in (["-x"], ["-p"], ["-p", "-x"], ["-p", ""], ["a", "b"]):
         result = subprocess.run(server.command + arguments,
                                 capture_output=True, timeout=30)
         equal(result.returncode, 2)

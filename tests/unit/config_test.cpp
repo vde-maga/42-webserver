@@ -4,11 +4,9 @@
 
 #include <stdexcept>
 
-static const char *PREFIX = "/srv/";
-
 static std::vector<ServerConfig> parse(const std::string &text)
 {
-	return ConfigParser(text, "test.conf", PREFIX).parse();
+	return ConfigParser(text, "test.conf", "/srv/").parse();
 }
 
 static ServerConfig parseServer(const std::string &settings)
@@ -219,8 +217,8 @@ TEST(config, errors_say_where)
 
 TEST(config, the_example_files_load)
 {
-	CHECK_EQ(loadConfigFile("configs/default.conf", PREFIX).size(), 1UL);
-	CHECK_EQ(loadConfigFile("configs/two-sites.conf", PREFIX).size(), 2UL);
+	CHECK_EQ(loadConfigFile("configs/default.conf", "/srv/").size(), 1UL);
+	CHECK_EQ(loadConfigFile("configs/two-sites.conf", "/srv/").size(), 2UL);
 }
 
 TEST(config, a_missing_file_or_a_directory_is_an_error)
@@ -229,7 +227,7 @@ TEST(config, a_missing_file_or_a_directory_is_an_error)
 
 	try
 	{
-		loadConfigFile("/nonexistent.conf", PREFIX);
+		loadConfigFile("/nonexistent.conf", "/srv/");
 	}
 	catch (const std::runtime_error &)
 	{
@@ -239,7 +237,7 @@ TEST(config, a_missing_file_or_a_directory_is_an_error)
 	thrown = false;
 	try
 	{
-		loadConfigFile("/tmp", PREFIX);
+		loadConfigFile("/tmp", "/srv/");
 	}
 	catch (const std::runtime_error &)
 	{
