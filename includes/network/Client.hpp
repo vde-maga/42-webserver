@@ -21,6 +21,7 @@ public:
 	int socketFd() const;
 	int cgiInputFd() const;
 	int cgiOutputFd() const;
+	void postponeCgiTimeout();
 	int wantedEvents() const;
 	std::size_t bufferedBytes() const;
 

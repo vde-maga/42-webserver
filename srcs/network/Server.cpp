@@ -128,6 +128,8 @@ void Server::watchClient(Client *client, bool canReadCgi)
 		watch(client->cgiInputFd(), POLLOUT, client);
 	if (client->cgiOutputFd() != -1 && canReadCgi)
 		watch(client->cgiOutputFd(), POLLIN, client);
+	else if (client->cgiOutputFd() != -1)
+		client->postponeCgiTimeout();
 }
 
 void Server::watch(int fd, int events, Client *client)

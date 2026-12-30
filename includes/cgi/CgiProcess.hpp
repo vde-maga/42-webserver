@@ -20,7 +20,7 @@ public:
 	int inputFd() const;
 	int outputFd() const;
 
-	void writeInput(const std::string &body);
+	bool writeInput(const std::string &body);
 	void closeInput();
 
 	bool readOutput();

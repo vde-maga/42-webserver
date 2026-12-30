@@ -113,9 +113,10 @@ bool CgiProcess::connectStandardStreams() const
 	return dup2(_childInputFd, STDIN_FILENO) != -1 && dup2(_childOutputFd, STDOUT_FILENO) != -1;
 }
 
-void CgiProcess::writeInput(const std::string &body)
+bool CgiProcess::writeInput(const std::string &body)
 {
 	const std::size_t remaining = body.size() - _bytesWritten;
+	bool wrote = false;
 
 	if (remaining > 0)
 	{
@@ -124,12 +125,14 @@ void CgiProcess::writeInput(const std::string &body)
 		if (count <= 0)
 		{
 			closeInput();
-			return;
+			return false;
 		}
 		_bytesWritten += static_cast<std::size_t>(count);
+		wrote = true;
 	}
 	if (_bytesWritten == body.size())
 		closeInput();
+	return wrote;
 }
 
 void CgiProcess::closeInput()

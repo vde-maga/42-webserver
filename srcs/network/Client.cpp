@@ -48,6 +48,11 @@ int Client::cgiOutputFd() const
 	return _cgi.outputFd();
 }
 
+void Client::postponeCgiTimeout()
+{
+	restartTimer(CGI_TIMEOUT);
+}
+
 int Client::wantedEvents() const
 {
 	int events = 0;
@@ -190,7 +195,10 @@ void Client::startCgi(const RequestHandler &handler)
 void Client::feedCgi(int events)
 {
 	if (events & POLLOUT)
-		_cgi.writeInput(_parser.request().body);
+	{
+		if (_cgi.writeInput(_parser.request().body))
+			restartTimer(CGI_TIMEOUT);
+	}
 	else
 		_cgi.closeInput();
 }
@@ -198,7 +206,10 @@ void Client::feedCgi(int events)
 void Client::readCgi()
 {
 	if (_cgi.readOutput())
+	{
+		restartTimer(CGI_TIMEOUT);
 		return;
+	}
 
 	const Response response = parseCgiOutput(_cgi.output());
 
