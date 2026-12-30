@@ -2,11 +2,13 @@
 #include "test_framework.hpp"
 
 #include <iostream>
+#include <string>
+#include <vector>
 
 int main()
 {
 	const std::vector<TestCase> &cases = testRegistry();
-	int failed = 0;
+	std::vector<std::string> failed;
 
 	for (std::size_t i = 0; i < cases.size(); ++i)
 	{
@@ -17,11 +19,17 @@ int main()
 		}
 		catch (const std::exception &error)
 		{
-			std::cout << "FAIL " << cases[i].name << ": " << error.what() << "\n";
-			++failed;
+			failed.push_back(cases[i].name + ": " + error.what());
+			std::cout << "FAIL " << failed.back() << "\n";
 		}
 	}
-	std::cout << "unit: " << cases.size() - static_cast<std::size_t>(failed) << " passed, "
-			  << failed << " failed" << std::endl;
-	return failed == 0 ? 0 : 1;
+	if (!failed.empty())
+	{
+		std::cout << "\nfailed tests:\n";
+		for (std::size_t i = 0; i < failed.size(); ++i)
+			std::cout << "  " << failed[i] << "\n";
+	}
+	std::cout << "unit: " << cases.size() - failed.size() << " passed, " << failed.size()
+			  << " failed" << std::endl;
+	return failed.empty() ? 0 : 1;
 }

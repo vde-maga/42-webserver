@@ -31,6 +31,12 @@ python3 tests/stress.py ./webserv poll
 
 A `SKIP` or an `ENV` is never counted as passed.
 
+When a test fails, or this machine could not check something, the results are
+repeated at the end, followed by the last lines of the server log. A green run
+prints no log, so the `SyntaxError` that a broken CGI script provokes on purpose
+stays out of the terminal. A server that dies in the middle of a test turns that
+test into a `FAIL` (exit status 1).
+
 | Test | Needs | Without it |
 |---|---|---|
 | `cgi_php`, `cgi_perl` | `php-cgi`, `perl` | `SKIP` |

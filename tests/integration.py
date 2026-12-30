@@ -11,6 +11,10 @@ Every function whose name starts with test_ is one test. Results:
     FAIL  it did not: a defect in the server
     SKIP  an optional program is missing, so nothing was tested
     ENV   this machine does not allow the check: nothing is known
+
+When something fails, the failures are listed again at the end, with the tail
+of the server log. A green run prints no log. A server that dies in the middle
+of a test turns that test into a FAIL.
 """
 
 import os
@@ -934,6 +938,61 @@ def exit_status(counts):
     return 1 if counts["FAIL"] else 2 if counts["ENV"] else 0
 
 
+LOG_LIMIT = 3000
+
+
+def print_log(title, text):
+    """Prints a server log under a title, saying when it was cut."""
+    if len(text) > LOG_LIMIT:
+        title += " (last %d of %d characters)" % (LOG_LIMIT, len(text))
+    print(title)
+    if text:
+        print(text[-LOG_LIMIT:], end="" if text.endswith("\n") else "\n")
+
+
+def report(results, log, deaths):
+    """Repeats what failed and ends with the server log.
+
+    Returns True when it printed something: a green run prints nothing, the
+    per-test lines are the whole story.
+    """
+    failed = [(name, reason) for result, name, reason in results
+              if result == "FAIL"]
+    unchecked = [(name, reason) for result, name, reason in results
+                 if result == "ENV"]
+    if not failed and not unchecked:
+        return False
+    if failed:
+        print("\nfailed tests:")
+        for name, reason in failed:
+            print("  %s%s" % (name, reason))
+    if unchecked:
+        print("\nnot checked on this machine:")
+        for name, reason in unchecked:
+            print("  %s%s" % (name, reason))
+    for name, snapshot in deaths:
+        print()
+        print_log("the server died during %s:" % name, snapshot)
+    if failed and log:
+        print()
+        print_log("server log:", log)
+    return True
+
+
+def failure_after_death(result, reason):
+    """A server that dies during a test makes that test a failure.
+
+    The test may have passed before the crash, but a crash is always a defect
+    and this is the test where it was seen.
+    """
+    note = "the server died during the test"
+    if result == "FAIL":
+        return "FAIL", reason + "; " + note
+    if result == "PASS":
+        return "FAIL", ": " + note + reason
+    return "FAIL", ": " + note
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -948,23 +1007,29 @@ def main():
             wanted = argument
     server = Server(command)
     counts = {"PASS": 0, "FAIL": 0, "SKIP": 0, "ENV": 0}
+    results = []
+    deaths = []
     names = [name for name in globals() if name.startswith("test_")]
     names = [name for name in sorted(names, key=lambda n: n[:7] == "test_zz")
              if wanted in name]
     for name in names:
         result, reason = run_test(globals()[name], server)
+        died = server.process.poll() is not None and "test_zz" not in name
+        if died:
+            result, reason = failure_after_death(result, reason)
         counts[result] += 1
+        results.append((result, name[5:], reason))
         print("%-4s %s%s" % (result, name[5:], reason))
-        if server.process.poll() is not None and "test_zz" not in name:
-            print("the server died, starting it again\n"
-                  + open(server.log).read())
+        if died:
+            deaths.append((name[5:], open(server.log).read()))
+            print("the server died, starting it again")
             server = Server(command)
     if server.process.poll() is None:
         server.process.terminate()
         server.process.wait()
     log = open(server.log).read()
-    if log:
-        print("server log:\n" + log[-3000:])
+    if report(results, log, deaths):
+        print()
     shutil.rmtree(server.directory, ignore_errors=True)
     print("integration: " + summary(counts))
     sys.exit(exit_status(counts))
