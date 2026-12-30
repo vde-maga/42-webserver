@@ -187,9 +187,12 @@ concatenação, sem normalizar `./` nem `../`, e só deixa o caminho intacto se 
 começar por `/`.
 
 ```sh
-./webserv configs/tester.conf           # prefixo = pasta actual
-./webserv -p /srv/site configs/tester.conf   # prefixo = /srv/site
+./webserv configs/tester.conf                  # prefixo = pasta actual
+./webserv -p /srv/site /etc/webserv/site.conf   # prefixo = /srv/site
 ```
+
+O ficheiro de configuração indicado na linha de comandos segue a mesma regra: um
+caminho relativo é procurado dentro do prefixo, um absoluto fica onde está.
 
 | Configuração | `./webserv` na raiz do projecto | `./webserv -p /srv/site` |
 |---|---|---|
