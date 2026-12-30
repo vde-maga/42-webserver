@@ -13,6 +13,8 @@ $(UNIT_BIN): $(UNIT_OBJS) $(filter-out $(BUILD)/srcs/main.o,$(OBJS))
 test-unit: $(UNIT_BIN)
 	./$(UNIT_BIN)
 
+test-fast: test-unit
+
 test: test-unit $(NAME)
 	python3 tests/integration.py ./$(NAME)
 
@@ -36,6 +38,6 @@ siege: $(NAME)
 valgrind: $(NAME)
 	python3 tests/integration.py ./$(NAME) --valgrind
 
-.PHONY: test test-unit test-san strict rules stress siege valgrind
+.PHONY: test test-fast test-unit test-san strict rules stress siege valgrind
 
 -include $(UNIT_OBJS:.o=.d)
