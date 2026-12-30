@@ -8,6 +8,8 @@
 
 #include <limits>
 
+#include <unistd.h>
+
 TEST(text, trim_removes_both_ends_only)
 {
 	CHECK_EQ(trim("  a b\t\r\n"), "a b");
@@ -71,6 +73,51 @@ TEST(files, full_name_only_prefixes_relative_paths)
 	CHECK_EQ(fullName("/srv/", "./cgi_tester"), "/srv/./cgi_tester");
 	CHECK_EQ(fullName("/srv/", "/etc/passwd"), "/etc/passwd");
 	CHECK_EQ(fullName("/srv/", ""), "/srv/");
+}
+
+TEST(files, current_directory_is_the_real_one)
+{
+	TempDir directory;
+	char here[4096];
+	char now[4096];
+
+	CHECK(getcwd(here, sizeof(here)) != NULL);
+	try
+	{
+		CHECK_EQ(chdir(directory.path.c_str()), 0);
+		CHECK(getcwd(now, sizeof(now)) != NULL);
+		CHECK_EQ(currentDirectory(), std::string(now));
+		CHECK_EQ(chdir("/"), 0);
+		CHECK_EQ(currentDirectory(), "/");
+	}
+	catch (...)
+	{
+		chdir(here);
+		throw;
+	}
+	CHECK_EQ(chdir(here), 0);
+}
+
+TEST(files, a_deleted_current_directory_is_an_error)
+{
+	TempDir directory;
+	const std::string inside = directory.addDirectory("gone");
+	char here[4096];
+	int thrown = 0;
+
+	CHECK(getcwd(here, sizeof(here)) != NULL);
+	CHECK_EQ(chdir(inside.c_str()), 0);
+	CHECK_EQ(rmdir(inside.c_str()), 0);
+	try
+	{
+		(void)currentDirectory();
+	}
+	catch (const std::exception &)
+	{
+		++thrown;
+	}
+	CHECK_EQ(chdir(here), 0);
+	CHECK_EQ(thrown, 1);
 }
 
 TEST(files, extension_is_the_last_one_in_lower_case)

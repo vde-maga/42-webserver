@@ -2,7 +2,43 @@
 
 #include "utils/Text.hpp"
 
+#include <stdexcept>
+
+#include <dirent.h>
 #include <sys/stat.h>
+
+static bool sameFile(const struct stat &left, const struct stat &right)
+{
+	return left.st_dev == right.st_dev && left.st_ino == right.st_ino;
+}
+
+static void failWorkingDirectory()
+{
+	throw std::runtime_error("cannot read the working directory");
+}
+
+/* The name the folder "wanted" has inside its parent "directory". */
+static std::string nameInside(const std::string &directory, const struct stat &wanted)
+{
+	DIR *handle = opendir(directory.c_str());
+	struct dirent *entry;
+	std::string name;
+
+	if (handle == NULL)
+		failWorkingDirectory();
+	while ((entry = readdir(handle)) != NULL)
+	{
+		struct stat info;
+
+		if (name.empty() && stat((directory + "/" + entry->d_name).c_str(), &info) == 0 &&
+			sameFile(info, wanted))
+			name = entry->d_name;
+	}
+	closedir(handle);
+	if (name.empty())
+		failWorkingDirectory();
+	return name;
+}
 
 bool fileExists(const std::string &path)
 {
@@ -70,4 +106,29 @@ std::string extensionOf(const std::string &path)
 	if (dot == std::string::npos || dot == 0)
 		return "";
 	return toLower(name.substr(dot));
+}
+
+/* The same string getcwd() returns, with the functions the subject allows. */
+std::string currentDirectory()
+{
+	struct stat here;
+	struct stat up;
+	std::string parent = "..";
+	std::string name;
+
+	if (stat(".", &here) != 0)
+		failWorkingDirectory();
+	while (true)
+	{
+		if (stat(parent.c_str(), &up) != 0)
+			failWorkingDirectory();
+		if (sameFile(here, up))
+			break;
+		name = "/" + nameInside(parent, here) + name;
+		here = up;
+		parent += "/..";
+	}
+	if (name.empty())
+		return "/";
+	return name;
 }

@@ -8,17 +8,6 @@
 #include <string>
 #include <vector>
 
-#include <unistd.h>
-
-static std::string currentDirectory()
-{
-	char name[4096];
-
-	if (getcwd(name, sizeof(name)) == NULL)
-		throw std::runtime_error("cannot read the working directory");
-	return std::string(name);
-}
-
 static std::string absolutePrefix(const std::string &prefix)
 {
 	std::string absolute = prefix.empty() ? currentDirectory() : prefix;

@@ -17,4 +17,6 @@ std::string fileNameOf(const std::string &path);
 
 std::string extensionOf(const std::string &path);
 
+std::string currentDirectory();
+
 #endif
