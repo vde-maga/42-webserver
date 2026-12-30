@@ -37,8 +37,11 @@ make                              # builds ./webserv
 Then open <http://127.0.0.1:8080/>. Ctrl-C stops the server.
 
 `make clean`, `make fclean` and `make re` do what they always do. The CGI demos
-need `python3`, `php-cgi` and `perl` in `/usr/bin`; change the `cgi_path` lines
-of the configuration if yours are somewhere else.
+need `python3`, `php-cgi` and `perl` installed; the configuration points at
+`/usr/bin`. If yours are somewhere else, change the `cgi_path` lines. Relative
+paths in the configuration (`root`, `upload_store`, the interpreter) are
+resolved against a prefix: the directory the server is started from, or `-p
+PREFIX` (`./webserv -p /srv/site`).
 
 ### Try it
 

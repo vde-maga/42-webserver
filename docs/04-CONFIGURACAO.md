@@ -15,7 +15,8 @@ server {
 ```
 
 A sintaxe é a do nginx: `nome valor valor;`, blocos com `{ }` e comentários com
-`#`. Não há aspas. Os caminhos são relativos à pasta onde o servidor arranca.
+`#`. Não há aspas. Os caminhos relativos são resolvidos contra o **prefixo**,
+que por omissão é a pasta onde o servidor arranca (ver «Prefixo» no fim).
 
 ## Diretivas
 
@@ -176,6 +177,38 @@ está na lista do enunciado.
 
 > **Na defesa:** "O cliente nunca sai do `root` pelo URL. Um link é uma decisão do
 > dono do site."
+
+## Prefixo
+
+Todo o caminho relativo da configuração (`root`, `upload_store` e o intérprete do
+`cgi_path`) leva o prefixo à frente no momento em que a configuração é lida.
+Reproduz o comportamento do nginx: `ngx_conf_full_name()` faz exatamente a mesma
+concatenação, sem normalizar `./` nem `../`, e só deixa o caminho intacto se ele
+começar por `/`.
+
+```sh
+./webserv configs/tester.conf           # prefixo = pasta actual
+./webserv -p /srv/site configs/tester.conf   # prefixo = /srv/site
+```
+
+| Configuração | `./webserv` na raiz do projecto | `./webserv -p /srv/site` |
+|---|---|---|
+| `root www` | `<projecto>/www` | `/srv/site/www` |
+| `upload_store www/uploads` | `<projecto>/www/uploads` | `/srv/site/www/uploads` |
+| `cgi_path .bla ./cgi_tester` | `<projecto>/./cgi_tester` | `/srv/site/./cgi_tester` |
+| `root /srv/www` | `/srv/www` | `/srv/www` |
+
+Sem `-p` o prefixo é a pasta de onde o servidor foi lançado, como no nginx quando
+não há prefixo compilado. É por isso que o `cgi_tester` pode ser `./cgi_tester`:
+basta lançar o `./webserv` da raiz do projecto, como o subject pede.
+
+`error_page` e `return` não entram nesta tabela: o primeiro valor é um URL, não um
+caminho de disco.
+
+`-p` tem de ser uma pasta existente, senão o arranque falha com
+`webserv: '/x' is not a directory`. Um caminho relativo escrito na configuração e
+uma pasta que não existe dão 404 ou 502 em runtime, não erro no arranque — também
+como no nginx, que só abre os ficheiros que precisa.
 
 ## Experimenta
 

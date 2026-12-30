@@ -104,6 +104,8 @@ O avaliador pode pedir uma pequena mudança. Treina com os
 - [ ] `make re` sem avisos, e um segundo `make` que não faz nada
 - [ ] `make test` e `make rules` sem falhas
 - [ ] `siege` instalado e `make siege` acima de 99.5 %
-- [ ] os caminhos de `cgi_path` existem na máquina da defesa
+- [ ] os caminhos de `cgi_path` existem na máquina da defesa (um `cgi_path`
+      relativo é relativo ao prefixo: `-p` ou a pasta de arranque; sem
+      verificação no arranque, um caminho errado aparece como 502)
 - [ ] as portas de `configs/` estão livres
 - [ ] cada membro da equipa explica o percurso 1 e o 6 sem ajuda

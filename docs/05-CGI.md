@@ -19,7 +19,9 @@ print("olá")
 ```
 
 Qualquer linguagem que leia `stdin` e escreva `stdout` serve. Acrescentar uma é
-acrescentar uma linha à configuração: `cgi_path .pl /usr/bin/perl;`
+acrescentar uma linha à configuração: `cgi_path .pl /usr/bin/perl;`. O caminho
+pode ser absoluto ou relativo; se for relativo, é resolvido contra o prefixo
+(`-p`, ou a pasta de onde o servidor arranca).
 
 ## As chamadas de sistema
 
